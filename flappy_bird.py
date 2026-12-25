@@ -1,51 +1,65 @@
 
+# =========================
+# IMPORTS
+# =========================
+
 import pygame
 import random
-import sys
 
 pygame.init()
 
-# Screen settings
+
+# =========================
+# GAME SETTINGS
+# =========================
+
 WIDTH = 400
 HEIGHT = 600
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Flappy Bird - OOP Game")
+pygame.display.set_caption("Flappy Bird")
 
 clock = pygame.time.Clock()
 
-# Colors
 BLUE = (135, 206, 235)
 GREEN = (0, 200, 0)
 YELLOW = (255, 220, 0)
-BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+ORANGE = (255, 120, 0)
 
-font = pygame.font.SysFont("Arial", 28)
+font = pygame.font.SysFont("Arial", 30)
 big_font = pygame.font.SysFont("Arial", 40)
 
 
 # =========================
 # BIRD CLASS
 # =========================
+
 class Bird:
 
     def __init__(self):
+
         self.x = 80
         self.y = 300
-        self.radius = 15
+        self.radius = 18
+
         self.velocity = 0
-        self.gravity = 0.4
-        self.jump_strength = -7
+        self.gravity = 0.5
+        self.jump_strength = -8
 
     def move(self):
+
         self.velocity += self.gravity
         self.y += self.velocity
 
     def jump(self):
+
         self.velocity = self.jump_strength
 
     def draw(self):
+
+        # Bird Body
         pygame.draw.circle(
             screen,
             YELLOW,
@@ -53,7 +67,35 @@ class Bird:
             self.radius
         )
 
+        # Bird Eye
+        pygame.draw.circle(
+            screen,
+            WHITE,
+            (self.x + 6, int(self.y) - 6),
+            7
+        )
+
+        # Black Pupil
+        pygame.draw.circle(
+            screen,
+            BLACK,
+            (self.x + 8, int(self.y) - 6),
+            3
+        )
+
+        # Orange Beak
+        pygame.draw.polygon(
+            screen,
+            ORANGE,
+            [
+                (self.x + 15, int(self.y)),
+                (self.x + 28, int(self.y) + 4),
+                (self.x + 15, int(self.y) + 8)
+            ]
+        )
+
     def get_rect(self):
+
         return pygame.Rect(
             self.x - self.radius,
             int(self.y) - self.radius,
@@ -65,29 +107,34 @@ class Bird:
 # =========================
 # PIPE CLASS
 # =========================
+
 class Pipe:
 
     def __init__(self):
+
         self.x = WIDTH
         self.width = 60
-        self.gap = 190
-        self.top_height = random.randint(100, 280)
+        self.gap = 170
+
+        self.top_height = random.randint(100, 330)
+
         self.speed = 3
         self.passed = False
 
     def move(self):
+
         self.x -= self.speed
 
     def draw(self):
 
-        # Top pipe
+        # Top Pipe
         pygame.draw.rect(
             screen,
             GREEN,
             (self.x, 0, self.width, self.top_height)
         )
 
-        # Bottom pipe
+        # Bottom Pipe
         pygame.draw.rect(
             screen,
             GREEN,
@@ -126,6 +173,7 @@ class Pipe:
 # =========================
 # GAME CLASS
 # =========================
+
 class Game:
 
     def __init__(self):
@@ -134,8 +182,6 @@ class Game:
         self.pipes = []
 
         self.score = 0
-
-        # Three game states
         self.state = "START"
 
     def start_game(self):
@@ -144,47 +190,19 @@ class Game:
         self.bird.jump()
 
         self.pipes = [Pipe()]
+
         self.score = 0
-
         self.state = "PLAYING"
-
-    def handle_events(self):
-
-        for event in pygame.event.get():
-
-            if event.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit()
-
-            if event.type == pygame.KEYDOWN:
-
-                # Start game
-                if self.state == "START":
-
-                    if event.key == pygame.K_SPACE:
-                        self.start_game()
-
-                # Playing
-                elif self.state == "PLAYING":
-
-                    if event.key == pygame.K_SPACE:
-                        self.bird.jump()
-
-                # Game over
-                elif self.state == "GAME_OVER":
-
-                    if event.key == pygame.K_r:
-                        self.state = "START"
 
     def update(self):
 
         if self.state != "PLAYING":
             return
 
-        # Move bird
+        # Bird Movement
         self.bird.move()
 
-        # Move pipes
+        # Pipe Movement
         for pipe in self.pipes:
 
             pipe.move()
@@ -194,12 +212,14 @@ class Game:
                 not pipe.passed
                 and pipe.x + pipe.width < self.bird.x
             ):
+
                 self.score += 1
                 pipe.passed = True
 
             # Collision
             if pipe.collide(self.bird):
-                self.state = "GAME_OVER"
+
+                self.state = "GAME OVER"
 
         # Remove old pipes
         self.pipes = [
@@ -212,19 +232,26 @@ class Game:
             len(self.pipes) == 0
             or self.pipes[-1].x < WIDTH - 220
         ):
+
             self.pipes.append(Pipe())
 
-        # Ground collision
+        # Ground Collision
         if self.bird.y + self.bird.radius >= HEIGHT:
-            self.state = "GAME_OVER"
 
-        # Ceiling collision
+            self.state = "GAME OVER"
+
+        # Top Collision
         if self.bird.y - self.bird.radius <= 0:
-            self.state = "GAME_OVER"
 
-    def draw_text(self, text, font, color, y):
+            self.state = "GAME OVER"
 
-        image = font.render(text, True, color)
+    def draw_text(self, text, text_font, color, y):
+
+        image = text_font.render(
+            text,
+            True,
+            color
+        )
 
         rect = image.get_rect(
             center=(WIDTH // 2, y)
@@ -234,24 +261,24 @@ class Game:
 
     def draw(self):
 
-        # Background
         screen.fill(BLUE)
 
-        # Bird
+        # Draw Bird
         self.bird.draw()
 
-        # Pipes
+        # Draw Pipes
         for pipe in self.pipes:
+
             pipe.draw()
 
-        # Start screen
+        # Start Screen
         if self.state == "START":
 
             self.draw_text(
                 "FLAPPY BIRD",
                 big_font,
                 BLACK,
-                180
+                200
             )
 
             self.draw_text(
@@ -261,14 +288,7 @@ class Game:
                 350
             )
 
-            self.draw_text(
-                "Press SPACE to Fly",
-                font,
-                BLACK,
-                400
-            )
-
-        # Playing screen
+        # Playing Screen
         elif self.state == "PLAYING":
 
             score_text = font.render(
@@ -279,8 +299,8 @@ class Game:
 
             screen.blit(score_text, (10, 10))
 
-        # Game over screen
-        elif self.state == "GAME_OVER":
+        # Game Over Screen
+        elif self.state == "GAME OVER":
 
             self.draw_text(
                 "GAME OVER",
@@ -303,25 +323,66 @@ class Game:
                 370
             )
 
-        pygame.display.update()
-
-    def run(self):
-
-        running = True
-
-        while running:
-
-            self.handle_events()
-
-            self.update()
-
-            self.draw()
-
-            clock.tick(60)
-
 
 # =========================
-# MAIN PROGRAM
+# CREATE GAME OBJECT
 # =========================
+
 game = Game()
-game.run()
+
+
+# =========================
+# MAIN GAME LOOP
+# =========================
+
+running = True
+
+while running:
+
+    # Keyboard Events
+    for event in pygame.event.get():
+
+        if event.type == pygame.QUIT:
+
+            running = False
+
+        if event.type == pygame.KEYDOWN:
+
+            # Start Game
+            if game.state == "START":
+
+                if event.key == pygame.K_SPACE:
+
+                    game.start_game()
+
+            # Bird Jump
+            elif game.state == "PLAYING":
+
+                if event.key == pygame.K_SPACE:
+
+                    game.bird.jump()
+
+            # Restart
+            elif game.state == "GAME OVER":
+
+                if event.key == pygame.K_r:
+
+                    game.start_game()
+
+    # Update Game
+    game.update()
+
+    # Draw Game
+    game.draw()
+
+    pygame.display.update()
+
+    clock.tick(30)
+
+
+# =========================
+# QUIT GAME
+# =========================
+
+pygame.quit()
+
