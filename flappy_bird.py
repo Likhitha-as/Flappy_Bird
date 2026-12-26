@@ -1,106 +1,71 @@
-
-# =========================
-# IMPORTS
-# =========================
-
-import pygame
+import tkinter as tk
 import random
-
-pygame.init()
-
-
-# =========================
-# GAME SETTINGS
-# =========================
-
-WIDTH = 400
-HEIGHT = 600
-
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Flappy Bird")
-
-clock = pygame.time.Clock()
-
-BLUE = (135, 206, 235)
-GREEN = (0, 200, 0)
-YELLOW = (255, 220, 0)
-WHITE = (255, 255, 255)
-BLACK = (0, 0, 0)
-ORANGE = (255, 120, 0)
-
-font = pygame.font.SysFont("Arial", 30)
-big_font = pygame.font.SysFont("Arial", 40)
-
 
 # =========================
 # BIRD CLASS
 # =========================
 
 class Bird:
-
-    def __init__(self):
-
-        self.x = 80
+    def __init__(self, canvas):
+        self.canvas = canvas
+        self.x = 100
         self.y = 300
-        self.radius = 18
-
+        self.radius = 20
         self.velocity = 0
         self.gravity = 0.5
-        self.jump_strength = -8
+        self.jump_strength = -9
 
-    def move(self):
+        self.body = canvas.create_oval(
+            self.x - self.radius, self.y - self.radius,
+            self.x + self.radius, self.y + self.radius,
+            fill="yellow", outline="black"
+        )
 
+        self.eye = canvas.create_oval(
+            self.x + 5, self.y - 8,
+            self.x + 12, self.y - 1,
+            fill="black"
+        )
+
+        self.beak = canvas.create_polygon(
+            self.x + 18, self.y,
+            self.x + 30, self.y + 5,
+            self.x + 18, self.y + 10,
+            fill="orange"
+        )
+
+    def jump(self):
+        self.velocity = self.jump_strength
+
+    def update(self):
         self.velocity += self.gravity
         self.y += self.velocity
 
-    def jump(self):
-
-        self.velocity = self.jump_strength
-
-    def draw(self):
-
-        # Bird Body
-        pygame.draw.circle(
-            screen,
-            YELLOW,
-            (self.x, int(self.y)),
-            self.radius
+        self.canvas.coords(
+            self.body,
+            self.x - self.radius, self.y - self.radius,
+            self.x + self.radius, self.y + self.radius
         )
 
-        # Bird Eye
-        pygame.draw.circle(
-            screen,
-            WHITE,
-            (self.x + 6, int(self.y) - 6),
-            7
+        self.canvas.coords(
+            self.eye,
+            self.x + 5, self.y - 8,
+            self.x + 12, self.y - 1
         )
 
-        # Black Pupil
-        pygame.draw.circle(
-            screen,
-            BLACK,
-            (self.x + 8, int(self.y) - 6),
-            3
+        self.canvas.coords(
+            self.beak,
+            self.x + 18, self.y,
+            self.x + 30, self.y + 5,
+            self.x + 18, self.y + 10
         )
 
-        # Orange Beak
-        pygame.draw.polygon(
-            screen,
-            ORANGE,
-            [
-                (self.x + 15, int(self.y)),
-                (self.x + 28, int(self.y) + 4),
-                (self.x + 15, int(self.y) + 8)
-            ]
-        )
-
-    def get_rect(self):
-
-        return pygame.Rect(
+    def get_bounds(self):
+        return (
             self.x - self.radius,
-            int(self.y) - self.radius,
-            self.radius * 2,
-            self.radius * 2
+            self.y - self.radius,
+            self.x + self.radius,
+            self.y + self.radius
         )
 
 
@@ -109,65 +74,68 @@ class Bird:
 # =========================
 
 class Pipe:
+    def __init__(self, canvas, width, height, ground_height):
+        self.canvas = canvas
+        self.width = width
+        self.height = height
+        self.ground_height = ground_height
 
-    def __init__(self):
-
-        self.x = WIDTH
-        self.width = 60
-        self.gap = 170
-
-        self.top_height = random.randint(100, 330)
-
+        self.x = width
+        self.pipe_width = 70
+        self.gap = 180
+        self.gap_y = random.randint(220, 450)
         self.speed = 3
         self.passed = False
 
-    def move(self):
+        top_height = self.gap_y - self.gap // 2
+        bottom_y = self.gap_y + self.gap // 2
 
+        self.top_pipe = canvas.create_rectangle(
+            self.x, 0,
+            self.x + self.pipe_width, top_height,
+            fill="green", outline="darkgreen"
+        )
+
+        self.bottom_pipe = canvas.create_rectangle(
+            self.x, bottom_y,
+            self.x + self.pipe_width, height - ground_height,
+            fill="green", outline="darkgreen"
+        )
+
+    def update(self):
         self.x -= self.speed
 
-    def draw(self):
+        top_height = self.gap_y - self.gap // 2
+        bottom_y = self.gap_y + self.gap // 2
 
-        # Top Pipe
-        pygame.draw.rect(
-            screen,
-            GREEN,
-            (self.x, 0, self.width, self.top_height)
+        self.canvas.coords(
+            self.top_pipe,
+            self.x, 0,
+            self.x + self.pipe_width, top_height
         )
 
-        # Bottom Pipe
-        pygame.draw.rect(
-            screen,
-            GREEN,
-            (
-                self.x,
-                self.top_height + self.gap,
-                self.width,
-                HEIGHT - self.top_height - self.gap
-            )
+        self.canvas.coords(
+            self.bottom_pipe,
+            self.x, bottom_y,
+            self.x + self.pipe_width, self.height - self.ground_height
         )
 
-    def collide(self, bird):
+    def get_bounds(self):
+        top_height = self.gap_y - self.gap // 2
+        bottom_y = self.gap_y + self.gap // 2
 
-        bird_rect = bird.get_rect()
+        return [
+            (self.x, 0, self.x + self.pipe_width, top_height),
+            (self.x, bottom_y, self.x + self.pipe_width,
+             self.height - self.ground_height)
+        ]
 
-        top_pipe = pygame.Rect(
-            self.x,
-            0,
-            self.width,
-            self.top_height
-        )
+    def is_off_screen(self):
+        return self.x + self.pipe_width < 0
 
-        bottom_pipe = pygame.Rect(
-            self.x,
-            self.top_height + self.gap,
-            self.width,
-            HEIGHT - self.top_height - self.gap
-        )
-
-        return (
-            bird_rect.colliderect(top_pipe)
-            or bird_rect.colliderect(bottom_pipe)
-        )
+    def remove(self):
+        self.canvas.delete(self.top_pipe)
+        self.canvas.delete(self.bottom_pipe)
 
 
 # =========================
@@ -175,214 +143,165 @@ class Pipe:
 # =========================
 
 class Game:
+    WIDTH = 500
+    HEIGHT = 700
+    GROUND_HEIGHT = 80
 
-    def __init__(self):
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Flappy Bird - OOP Tkinter")
+        self.root.resizable(False, False)
 
-        self.bird = Bird()
-        self.pipes = []
+        self.canvas = tk.Canvas(
+            root,
+            width=self.WIDTH,
+            height=self.HEIGHT,
+            bg="skyblue"
+        )
+        self.canvas.pack()
 
         self.score = 0
-        self.state = "START"
+        self.started = False
+        self.game_over = False
+        self.pipes = []
+        self.spawn_counter = 0
 
-    def start_game(self):
+        self.ground = self.canvas.create_rectangle(
+            0, self.HEIGHT - self.GROUND_HEIGHT,
+            self.WIDTH, self.HEIGHT,
+            fill="green", outline="green"
+        )
 
-        self.bird = Bird()
+        self.score_text = self.canvas.create_text(
+            20, 30,
+            text="Score: 0",
+            anchor="nw",
+            font=("Arial", 25, "bold"),
+            fill="white"
+        )
+
+        self.message = self.canvas.create_text(
+            self.WIDTH // 2, self.HEIGHT // 2,
+            text="Press SPACE or Click to Start",
+            font=("Arial", 18, "bold"),
+            fill="white"
+        )
+
+        self.bird = Bird(self.canvas)
+
+        self.root.bind("<space>", self.handle_space)
+        self.root.bind("<Button-1>", self.handle_click)
+
+        self.update_game()
+
+    def handle_space(self, event):
+        if self.game_over:
+            self.reset_game()
+
+        self.started = True
+        self.canvas.itemconfig(self.message, text="")
         self.bird.jump()
 
-        self.pipes = [Pipe()]
+    def handle_click(self, event):
+        if self.game_over:
+            self.reset_game()
 
+        self.started = True
+        self.canvas.itemconfig(self.message, text="")
+        self.bird.jump()
+
+    def reset_game(self):
+        for pipe in self.pipes:
+            pipe.remove()
+
+        self.pipes.clear()
+        self.canvas.delete(self.bird.body)
+        self.canvas.delete(self.bird.eye)
+        self.canvas.delete(self.bird.beak)
+
+        self.bird = Bird(self.canvas)
         self.score = 0
-        self.state = "PLAYING"
+        self.started = False
+        self.game_over = False
+        self.spawn_counter = 0
 
-    def update(self):
-
-        if self.state != "PLAYING":
-            return
-
-        # Bird Movement
-        self.bird.move()
-
-        # Pipe Movement
-        for pipe in self.pipes:
-
-            pipe.move()
-
-            # Score
-            if (
-                not pipe.passed
-                and pipe.x + pipe.width < self.bird.x
-            ):
-
-                self.score += 1
-                pipe.passed = True
-
-            # Collision
-            if pipe.collide(self.bird):
-
-                self.state = "GAME OVER"
-
-        # Remove old pipes
-        self.pipes = [
-            pipe for pipe in self.pipes
-            if pipe.x + pipe.width > 0
-        ]
-
-        # Create new pipes
-        if (
-            len(self.pipes) == 0
-            or self.pipes[-1].x < WIDTH - 220
-        ):
-
-            self.pipes.append(Pipe())
-
-        # Ground Collision
-        if self.bird.y + self.bird.radius >= HEIGHT:
-
-            self.state = "GAME OVER"
-
-        # Top Collision
-        if self.bird.y - self.bird.radius <= 0:
-
-            self.state = "GAME OVER"
-
-    def draw_text(self, text, text_font, color, y):
-
-        image = text_font.render(
-            text,
-            True,
-            color
+        self.canvas.itemconfig(self.score_text, text="Score: 0")
+        self.canvas.itemconfig(
+            self.message,
+            text="Press SPACE or Click to Start"
         )
 
-        rect = image.get_rect(
-            center=(WIDTH // 2, y)
+    def create_pipe(self):
+        pipe = Pipe(
+            self.canvas,
+            self.WIDTH,
+            self.HEIGHT,
+            self.GROUND_HEIGHT
         )
+        self.pipes.append(pipe)
 
-        screen.blit(image, rect)
+    def check_collision(self):
+        bx1, by1, bx2, by2 = self.bird.get_bounds()
 
-    def draw(self):
+        # Check ground and ceiling
+        if by2 >= self.HEIGHT - self.GROUND_HEIGHT or by1 <= 0:
+            return True
 
-        screen.fill(BLUE)
-
-        # Draw Bird
-        self.bird.draw()
-
-        # Draw Pipes
+        # Check pipes
         for pipe in self.pipes:
+            for px1, py1, px2, py2 in pipe.get_bounds():
+                if bx2 > px1 and bx1 < px2 and by2 > py1 and by1 < py2:
+                    return True
 
-            pipe.draw()
+        return False
 
-        # Start Screen
-        if self.state == "START":
+    def update_game(self):
+        if self.started and not self.game_over:
+            self.bird.update()
 
-            self.draw_text(
-                "FLAPPY BIRD",
-                big_font,
-                BLACK,
-                200
-            )
+            self.spawn_counter += 1
 
-            self.draw_text(
-                "Press SPACE to Start",
-                font,
-                WHITE,
-                350
-            )
+            if self.spawn_counter >= 100:
+                self.create_pipe()
+                self.spawn_counter = 0
 
-        # Playing Screen
-        elif self.state == "PLAYING":
+            for pipe in self.pipes:
+                pipe.update()
 
-            score_text = font.render(
-                "Score: " + str(self.score),
-                True,
-                BLACK
-            )
+                if not pipe.passed and pipe.x + pipe.pipe_width < self.bird.x:
+                    pipe.passed = True
+                    self.score += 1
+                    self.canvas.itemconfig(
+                        self.score_text,
+                        text=f"Score: {self.score}"
+                    )
 
-            screen.blit(score_text, (10, 10))
+            # Remove pipes after they leave the screen
+            remaining_pipes = []
 
-        # Game Over Screen
-        elif self.state == "GAME OVER":
+            for pipe in self.pipes:
+                if pipe.is_off_screen():
+                    pipe.remove()
+                else:
+                    remaining_pipes.append(pipe)
 
-            self.draw_text(
-                "GAME OVER",
-                big_font,
-                BLACK,
-                250
-            )
+            self.pipes = remaining_pipes
 
-            self.draw_text(
-                "Score: " + str(self.score),
-                font,
-                WHITE,
-                310
-            )
+            if self.check_collision():
+                self.game_over = True
+                self.canvas.itemconfig(
+                    self.message,
+                    text="GAME OVER\nPress SPACE to Restart"
+                )
 
-            self.draw_text(
-                "Press R to Restart",
-                font,
-                BLACK,
-                370
-            )
+        self.root.after(30, self.update_game)
 
 
 # =========================
-# CREATE GAME OBJECT
+# MAIN PROGRAM
 # =========================
 
-game = Game()
-
-
-# =========================
-# MAIN GAME LOOP
-# =========================
-
-running = True
-
-while running:
-
-    # Keyboard Events
-    for event in pygame.event.get():
-
-        if event.type == pygame.QUIT:
-
-            running = False
-
-        if event.type == pygame.KEYDOWN:
-
-            # Start Game
-            if game.state == "START":
-
-                if event.key == pygame.K_SPACE:
-
-                    game.start_game()
-
-            # Bird Jump
-            elif game.state == "PLAYING":
-
-                if event.key == pygame.K_SPACE:
-
-                    game.bird.jump()
-
-            # Restart
-            elif game.state == "GAME OVER":
-
-                if event.key == pygame.K_r:
-
-                    game.start_game()
-
-    # Update Game
-    game.update()
-
-    # Draw Game
-    game.draw()
-
-    pygame.display.update()
-
-    clock.tick(30)
-
-
-# =========================
-# QUIT GAME
-# =========================
-
-pygame.quit()
-
+if __name__ == "__main__":
+    root = tk.Tk()
+    game = Game(root)
+    root.mainloop()
